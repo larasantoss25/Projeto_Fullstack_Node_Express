@@ -76,4 +76,4 @@ Este projeto foi desenvolvido com o objetivo de:
 
 1. Clone o repositório:
 
-git clone https://github.com/seu-usuario/seu-repositorio.git
+git clone [https://github.com/larasantoss25/Projeto_Fullstack_Node_Express.git]
