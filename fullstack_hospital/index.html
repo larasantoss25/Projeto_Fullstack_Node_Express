@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+   <title>Clínica</title>
+</head>
+<body>
+    <h1>Lista de Pacientes</h1>
+    <div class="container">  
+        <ul id="lista-paciente"></ul>
+    </div>
+
+    <h1>Lista de Médicos</h1>
+    <div class="container">
+        <ul id="lista-medico"></ul>
+    </div>
+
+    <div id="consultar">
+    <h1>Pesquisar Consultas</h1>
+        <input type="text" id="nomePaciente" placeholder="Digite o nome do paciente">
+        <button id="btn" value="Pesquisar" onclick="buscarpaciente()">🔍︎​</button>
+        <div id="pesquisa-consulta">
+             <ul id="filtro-pesquisa"></ul>
+        </div>
+    </div>
+
+    <div id="inserir">
+        <h1>Cadastrar Paciente</h1>
+        <input type="text" id="novo-paciente" placeholder="Nome"><br><br>
+        <input type="text" id="dataNascimento-paciente" placeholder="Data de Nascimento"><br><br>
+        <input type="text" id="cpf-paciente" placeholder="CPF"><br><br>
+        <button id="cadastrar" value="cadastrar" onclick="cadastrarPaciente()">Cadastrar</button>
+        <button value="atualizar" id="atualizar" onclick="atualizarPaciente()">Atualizar</button>
+    </div>    
+</div>
+</body>
+<script>
+     
+    fetch("http://localhost:5000/pacientes").then(response => response.json()).then(pacientes =>{
+        const lista = document.getElementById('lista-paciente')
+
+        pacientes.forEach(paciente => {
+            const li = document.createElement('li')
+            li.innerHTML = `Nome: ${paciente.nomeCompleto} - Data de Nascimento: ${paciente.dataNascimento} - CPF: ${paciente.cpf}
+            <button onclick="prepararEdicao('${paciente.id}', '${paciente.nomeCompleto}', '${paciente.dataNascimento}', '${paciente.cpf}')">Editar</button>
+            <button onclick="removerUsuario(${paciente.id})">Excluir</button>`
+            lista.appendChild(li)
+            
+        })
+    })
+
+    fetch("http://localhost:5000/medicos").then(response => response.json()).then(medicos => {
+        const lista = document.getElementById('lista-medico')
+
+        medicos.forEach(medico =>{
+            const li = document.createElement('li')
+            li.innerHTML = `${medico.nome} - ${medico.especialidade}`
+            lista.appendChild(li)
+        })
+    })
+
+    async function buscarpaciente(){
+       const nomeDigitado = document.getElementById('nomePaciente').value.toLowerCase()
+       const pacientes = await fetch('http://localhost:5000/pacientes').then(r => r.json())
+       const medicos = await fetch('http://localhost:5000/medicos').then(r => r.json())
+       const consultas = await fetch('http://localhost:5000/consultas').then(r => r.json())
+       
+       //map: varrer(consultar a lista e fazer comparação de qual bate até encontrar) === forEach
+       const resultado = consultas.map(consulta =>{
+        const paciente = pacientes.find(p => p.id === consulta.idPaciente)
+        const medico = medicos.find(m => m.id === consulta.idMedico)
+
+        return{
+            nomePaciente : paciente?.nomeCompleto,
+            nomeMedico : medico?.nome,
+            especialidade: medico?.especialidade,
+            dataConsulta: consulta?.data,
+            horarioConsulta: consulta?.horario
+        }
+       })
+
+       .filter(item => item.nomePaciente.toLowerCase().includes(nomeDigitado))
+
+        const apresentar = document.getElementById('filtro-pesquisa')
+
+        apresentar.innerHTML = ' '
+
+        resultado.forEach(item => {
+            const ol = document.createElement('ol')
+            ol.innerHTML = `Paciente: ${item.nomePaciente} - Médico: ${item.nomeMedico} - Especialidade: ${item.especialidade} - Data: ${item.dataConsulta} - Horário: ${item.horarioConsulta}`
+              apresentar.appendChild(ol)
+        })
+       }
+
+
+       async function cadastrarPaciente(){
+         const pacienteNovo = document.getElementById('novo-paciente').value.toLowerCase()
+         const dataNova = document.getElementById('dataNascimento-paciente').value;
+         const cpfNovo = document.getElementById('cpf-paciente').value;
+         
+         await fetch('http://localhost:5000/pacientes', {
+            method: 'POST',
+            headers: {
+                "Content-Type":"application/json"
+            },
+            body: JSON.stringify({
+                nomeCompleto: pacienteNovo,
+                dataNascimento:dataNova,
+                cpf: cpfNovo
+            })
+         })
+         
+        .then(response => response.json())
+        .then(dados => {
+            alert("Paciente cadastrado com sucesso!")
+            console.log(dados);
+        })
+         }
+
+         let pacienteEditando = null
+
+         function prepararEdicao(id, nome, data, cpf){
+            document.getElementById('novo-paciente').value = nome
+            document.getElementById('dataNascimento-paciente').value = data
+            document.getElementById('cpf-paciente').value = cpf
+
+            pacienteEditando = id
+         }
+
+         async function atualizarPaciente(){
+            if(!pacienteEditando){
+                alert("Clique por gentileza no editar primeiro")
+                return
+            }
+
+            const nome = document.getElementById('novo-paciente').value
+            const data = document.getElementById('dataNascimento-paciente').value
+            const cpf = document.getElementById('cpf-paciente').value
+
+            await fetch(`http://localhost:5000/pacientes/${pacienteEditando}`, {
+            method: 'PUT',
+            headers: {
+                "Content-Type":"application/json"
+            },
+            body: JSON.stringify({
+                nomeCompleto: nome,
+                dataNascimento: data,
+                cpf: cpf
+            })
+            })
+
+            alert("Usuário Atualizado com sucesso!")
+
+            pacienteEditando = null
+         }
+
+         async function removerUsuario(id){
+            const confirmar = confirm("Deseja excluir o usuário?")
+
+            if(!confirmar) return
+
+            await fetch(`http://localhost:5000/pacientes/${id}`,{
+                method: 'DELETE'
+            })
+
+            alert("Usuário removido com sucesso!")
+            location.reload()
+         }
+</script>
+
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Josefin+Sans:ital,wght@0,100..700;1,100..700&display=swap');
+
+body {
+    font-family: 'Josefin Sans', sans-serif;
+    background-color: #F5F5F5;
+    margin: 0;
+    padding: 40px 20px;
+}
+
+.container-geral {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+    gap: 30px;
+}
+
+section {
+    background-color: #FFFAFA;
+    border: 1px solid rgba(0, 0, 0, 0.05);
+    border-radius: 24px;
+    padding: 30px;
+    box-shadow: 0 10px 30px #F0F8FF;
+}
+
+h1 {
+    font-family: 'Josefin Sans', sans-serif;
+    font-size: 1.7rem;
+    color: #4682B4;
+    margin-bottom: 25px;
+    border-left: 5px solid 	#B0C4DE;
+    padding-left: 15px;
+    font-weight: 700;
+}
+
+
+ul, ol {
+    list-style: none;
+    padding: 0;
+}
+
+li {
+    background: #FFFAFA;
+    margin-bottom: 12px;
+    padding: 18px;
+    border-radius: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border: 2px solid #e2e8f0;
+}
+
+
+li strong {
+    color: 	#000000;
+    font-weight: 600;
+}
+
+
+.acoes {
+    display: flex;
+    gap: 10px;
+    min-width: 180px;
+    justify-content: flex-end;
+}
+
+
+input {
+    width: 100%;
+    background: #ffffff;
+    border: 2px solid 	#e2e8f0;
+    padding: 14px;
+    border-radius: 12px;
+    color: #000000;
+    margin-bottom: 15px;
+    box-sizing: border-box;
+    font-family: 'Inter', sans-serif;
+    transition: border-color 0.3s;
+}
+
+input:focus {
+    outline: none;
+    border-color: #E0FFFF;
+}
+
+
+button {
+    cursor: pointer;
+    border-color: 	#87CEEB;
+    padding: 10px 18px;
+    border-radius: 10px;
+    font-weight: 600;
+    font-family: 'Inter', sans-serif;
+    transition: 0.3s;
+    background: #F0F8FF;
+    color: #4682B4;
+}
+
+
+.btn-principal {
+    background-color: #F0F8FF;
+    width: 100%;
+    font-size: 1rem;
+    margin-top: 10px;
+}
+
+.btn-principal:hover {
+    background: #F0F8FF;
+    transform: translateY(-2px);
+}
+
+
+.btn-editar {
+    background-color: #F0F8FF;
+    width: 80px;
+}
+
+.btn-editar:hover {
+    background-color: #F0F8FF;
+}
+
+.btn-excluir {
+    background-color: #F0F8FF;
+    width: 80px;
+}
+
+.btn-excluir:hover {
+    background-color: #F0F8FF;
+}
+</style>
+</html>
