@@ -154,5 +154,5 @@
 
 # ```bash
 
-# git clone https://github.com/seu-usuario/seu-repositorio.git
+# git clone [https://github.com/larasantoss25/Projeto_Fullstack_Node_Express]
 
